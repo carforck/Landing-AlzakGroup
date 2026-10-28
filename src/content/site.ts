@@ -41,6 +41,11 @@ export const hero = {
  * Va después de las tres fotografías y se queda más tiempo en pantalla.
  */
 export const heroCalculadora = {
+  /**
+   * Apagada a pedido de Carlos (2026-10-28) hasta validar el despliegue: el
+   * hero queda sólo con la fotografía. Para mostrarla de nuevo, `true`.
+   */
+  publicada: false as boolean,
   eyebrow: "Nuevo · Aplicativo CAPULMON",
   title: "Calculadora de riesgo de cáncer de pulmón",
   subtitle:
@@ -439,6 +444,11 @@ export const contact = {
  * reinterpretan aquí: son las que sustentan el modelo en producción.
  */
 export const lungCalculator = {
+  /**
+   * Página apagada a pedido de Carlos (2026-10-28) hasta validar el despliegue:
+   * responde 404, sale del sitemap y del menú. Para publicarla, `true`.
+   */
+  publicada: false as boolean,
   slug: "/calculadora-cancer-pulmon",
   navLabel: "Calculadora CaP",
   eyebrow: "Producto de investigación",
@@ -608,6 +618,12 @@ export const lungCalculator = {
  * identidad del usuario, nunca pidiéndoselo.
  */
 export const access = {
+  /**
+   * Apagado a pedido de Carlos (2026-10-28) hasta validar el despliegue: sin
+   * botón en la barra ni en el hero, y /acceso responde 404. El portal sigue
+   * entrando con la clave compartida del equipo. Para publicarlo, `true`.
+   */
+  publicado: false as boolean,
   navLabel: "Acceder al aplicativo",
   href: "/acceso",
   eyebrow: "Acceso institucional",
@@ -691,3 +707,8 @@ export const navigation = [
   // El último elemento es el botón destacado de la barra (ver Navigation).
   { label: "Calculadora CaP", href: "/calculadora-cancer-pulmon" },
 ] as const;
+
+/** El menú sin la calculadora mientras su página esté apagada (lungCalculator.publicada). */
+export const navegacionVisible = navigation.filter(
+  (item) => lungCalculator.publicada || item.href !== lungCalculator.slug,
+);

@@ -39,7 +39,8 @@ export function HeroCarrusel({
   fondoCalculadora,
 }: {
   principal: ReactNode;
-  calculadora: ReactNode;
+  /** Diapositiva de la calculadora (null: no se muestra y el hero queda con las fotografías). */
+  calculadora: ReactNode | null;
   /** Fotografía de fondo de la diapositiva de la calculadora (null: fondo de color). */
   fondoCalculadora?: { src: string; atribucion: string } | null;
   /** Motivo de marca encima del fondo (sólo en las fotografías). */
@@ -49,8 +50,9 @@ export function HeroCarrusel({
   const [visible, setVisible] = useState(true);
   const [pausado, setPausado] = useState(false);
   const [actual, setActual] = useState(0);
-  const total = heroImages.length + 1;
-  const esCalculadora = actual === heroImages.length;
+  const conCalculadora = calculadora !== null;
+  const total = heroImages.length + (conCalculadora ? 1 : 0);
+  const esCalculadora = conCalculadora && actual === heroImages.length;
 
   useEffect(() => {
     const node = ref.current;
@@ -61,7 +63,7 @@ export function HeroCarrusel({
   }, []);
 
   useEffect(() => {
-    if (!visible || pausado) return;
+    if (!visible || pausado || total < 2) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const id = setTimeout(() => setActual((i) => (i + 1) % total), esCalculadora ? CALCULADORA_MS : FOTO_MS);
     return () => clearTimeout(id);
@@ -113,7 +115,7 @@ export function HeroCarrusel({
           className={`absolute inset-0 transition-opacity ease-in-out ${esCalculadora ? "opacity-100" : "opacity-0"}`}
           style={{ transitionDuration: `${FADE_MS}ms` }}
         >
-          {fondoCalculadora ? (
+          {conCalculadora && fondoCalculadora ? (
             <Image src={fondoCalculadora.src} alt="" fill sizes="100vw" quality={80} className="object-cover object-right" />
           ) : null}
           <div
@@ -141,41 +143,45 @@ export function HeroCarrusel({
         >
           {principal}
         </div>
-        <div
-          className={`col-start-1 row-start-1 self-center transition-opacity ease-in-out ${esCalculadora ? "opacity-100" : "pointer-events-none opacity-0"}`}
-          style={{ transitionDuration: `${FADE_MS}ms` }}
-          inert={!esCalculadora}
-          aria-hidden={!esCalculadora}
-          data-activa={esCalculadora ? "si" : "no"}
-        >
-          {calculadora}
-        </div>
+        {conCalculadora ? (
+          <div
+            className={`col-start-1 row-start-1 self-center transition-opacity ease-in-out ${esCalculadora ? "opacity-100" : "pointer-events-none opacity-0"}`}
+            style={{ transitionDuration: `${FADE_MS}ms` }}
+            inert={!esCalculadora}
+            aria-hidden={!esCalculadora}
+            data-activa={esCalculadora ? "si" : "no"}
+          >
+            {calculadora}
+          </div>
+        ) : null}
       </div>
 
       {fondoCalculadora?.atribucion && esCalculadora ? (
         <p className="absolute right-6 bottom-6 z-20 text-[0.65rem] text-white/60 lg:right-10">{fondoCalculadora.atribucion}</p>
       ) : null}
 
-      {/* Puntos del giro, abajo a la izquierda (lejos del botón de WhatsApp). */}
-      <div className="absolute bottom-6 left-6 z-20 flex items-center gap-2 lg:bottom-8 lg:left-10">
-        {Array.from({ length: total }, (_, i) => {
-          const calc = i === heroImages.length;
-          return (
-            <button
-              key={i}
-              type="button"
-              onClick={() => setActual(i)}
-              aria-label={calc ? "Mostrar la calculadora de riesgo" : `Mostrar la imagen ${i + 1} de ${heroImages.length}`}
-              aria-current={i === actual}
-              className={`h-1.5 rounded-full transition-[width,background-color] duration-[380ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                // Mismos colores en todas: los puntos caen sobre el cierre claro
-                // del borde inferior, también en la diapositiva oscura.
-                i === actual ? "w-8 bg-menta-600" : "w-1.5 bg-gris-500/40 hover:bg-gris-500/70"
-              }`}
-            />
-          );
-        })}
-      </div>
+      {/* Puntos del giro, abajo a la izquierda (lejos del botón de WhatsApp). Con una sola diapositiva sobran. */}
+      {total > 1 ? (
+        <div className="absolute bottom-6 left-6 z-20 flex items-center gap-2 lg:bottom-8 lg:left-10">
+          {Array.from({ length: total }, (_, i) => {
+            const calc = i === heroImages.length;
+            return (
+              <button
+                key={i}
+                type="button"
+                onClick={() => setActual(i)}
+                aria-label={calc ? "Mostrar la calculadora de riesgo" : `Mostrar la imagen ${i + 1} de ${heroImages.length}`}
+                aria-current={i === actual}
+                className={`h-1.5 rounded-full transition-[width,background-color] duration-[380ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                  // Mismos colores en todas: los puntos caen sobre el cierre claro
+                  // del borde inferior, también en la diapositiva oscura.
+                  i === actual ? "w-8 bg-menta-600" : "w-1.5 bg-gris-500/40 hover:bg-gris-500/70"
+                }`}
+              />
+            );
+          })}
+        </div>
+      ) : null}
     </section>
   );
 }

@@ -71,7 +71,8 @@ export function Hero() {
     <>
       <HeroCarrusel
         principal={principal}
-        calculadora={calculadora}
+        // Apagada hasta validar el despliegue: ver `heroCalculadora.publicada`.
+        calculadora={heroCalculadora.publicada ? calculadora : null}
         fondoCalculadora={heroCalculadora.fondo}
         decoracion={<BrandMotif className="absolute -top-4 right-0 w-48 opacity-[0.16] lg:w-72" />}
       />

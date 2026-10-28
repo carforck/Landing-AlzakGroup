@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Mail, MapPin, Phone } from "lucide-react";
-import { brand, contact, navigation, site } from "../content/site";
+import { brand, contact, navegacionVisible, site } from "../content/site";
 
 export function Footer() {
   const year = new Date().getFullYear();
@@ -37,7 +37,7 @@ export function Footer() {
             Navegación
           </h3>
           <ul className="mt-5 space-y-3 text-sm">
-            {navigation.map((item) => (
+            {navegacionVisible.map((item) => (
               <li key={item.label}>
                 <Link
                   href={item.href}

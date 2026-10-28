@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ArrowUpRight, LogIn, Menu, X } from "lucide-react";
-import { access, brand, navigation, site } from "../content/site";
+import { access, brand, lungCalculator, navegacionVisible, navigation, site } from "../content/site";
 
 export function Navigation() {
   const [open, setOpen] = useState(false);
@@ -18,7 +18,7 @@ export function Navigation() {
    * de visitantes no son personal clínico de una institución con despliegue.
    */
   const mostrarAcceso =
-    pathname === "/calculadora-cancer-pulmon" || pathname === access.href;
+    access.publicado && (pathname === "/calculadora-cancer-pulmon" || pathname === access.href);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12);
@@ -107,13 +107,15 @@ export function Navigation() {
             </Link>
           ) : null}
 
-          {/* Botón destacado: el último elemento de `navigation` (Calculadora CaP). */}
-          <Link
-            href={navigation[navigation.length - 1].href}
-            className="btn btn-primary hidden lg:inline-flex"
-          >
-            {navigation[navigation.length - 1].label}
-          </Link>
+          {/* Botón destacado: el último elemento de `navigation` (Calculadora CaP), si su página está publicada. */}
+          {lungCalculator.publicada ? (
+            <Link
+              href={navigation[navigation.length - 1].href}
+              className="btn btn-primary hidden lg:inline-flex"
+            >
+              {navigation[navigation.length - 1].label}
+            </Link>
+          ) : null}
 
           <button
             type="button"
@@ -147,7 +149,7 @@ export function Navigation() {
                 <LogIn className="size-4" strokeWidth={2.5} />
               </Link>
             ) : null}
-            {navigation.map((item) => (
+            {navegacionVisible.map((item) => (
               <Link
                 key={item.label}
                 href={item.href}

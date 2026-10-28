@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import {
   ArrowRight,
   BookOpen,
@@ -53,6 +54,9 @@ const ICONOS = {
 } as const;
 
 export default function CalculadoraCancerPulmonPage() {
+  // Apagada hasta validar el despliegue: ver `lungCalculator.publicada`.
+  if (!c.publicada) notFound();
+
   return (
     <>
       {/* ── Portada ──────────────────────────────────────────────── */}

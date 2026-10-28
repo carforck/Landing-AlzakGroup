@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { ChevronLeft, ShieldCheck } from "lucide-react";
 import { LoginForm } from "../../src/components/LoginForm";
 import { access } from "../../src/content/site";
@@ -15,6 +16,9 @@ export const metadata: Metadata = {
 };
 
 export default function AccesoPage() {
+  // Apagado hasta validar el despliegue: ver `access.publicado`.
+  if (!access.publicado) notFound();
+
   return (
     /*
      * Pantalla de ingreso. La cabecera y el pie del sitio se ocultan aquí (ver
