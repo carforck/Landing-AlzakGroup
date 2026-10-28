@@ -76,9 +76,9 @@ export const metadata: Metadata = {
     description: site.description,
     images: [
       {
-        url: "/brand/logo-alzak.png",
+        url: "/og-alzak.jpg",
         width: 1200,
-        height: 433,
+        height: 630,
         alt: site.name,
       },
     ],
@@ -87,7 +87,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title,
     description: site.description,
-    images: ["/brand/logo-alzak.png"],
+    images: ["/og-alzak.jpg"],
   },
   category: "research",
 };

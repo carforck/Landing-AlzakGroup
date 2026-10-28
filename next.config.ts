@@ -38,7 +38,25 @@ const nextConfig: NextConfig = {
       // lleva a la sección de calidad de la portada.
       { source: "/sistema-de-gestion", destination: "/#calidad", permanent: false },
       { source: "/politica-de-privacidad", destination: "/privacidad", permanent: true },
-      { source: "/en/home", destination: "/", permanent: false },
+      { source: "/en/home", destination: "/", permanent: true },
+      /*
+       * PDFs de calidad del WordPress anterior. Mientras /calidad esté apagada
+       * llevan a la sección de calidad de la portada (temporal: cuando se
+       * publique la página se apuntan a sus documentos). CAL-POL-002 ya daba 404
+       * en el sitio viejo, pero puede seguir enlazado desde fuera. El patrón
+       * cubre el nombre con y sin tildes.
+       */
+      {
+        source: "/wp-content/uploads/:anio/:mes/:archivo((?:EST-POL-001|EST-OBJ-001|CAL-POL-002).*\\.pdf)",
+        destination: "/#calidad",
+        permanent: false,
+      },
+      // Restos de WordPress que buscadores y bots siguen pidiendo.
+      { source: "/login-designer", destination: "/", permanent: true },
+      { source: "/feed", destination: "/", permanent: true },
+      { source: "/wp-login.php", destination: "/", permanent: true },
+      { source: "/wp-admin/:path*", destination: "/", permanent: true },
+      { source: "/wp-content/:path*", destination: "/", permanent: true },
     ];
   },
 };

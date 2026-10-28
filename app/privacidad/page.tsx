@@ -7,6 +7,17 @@ export const metadata: Metadata = {
     "Política de privacidad y tratamiento de datos personales de ALZAK GROUP S.A.S. (ALZAK Consulting & Research).",
   alternates: { canonical: "/privacidad" },
   robots: { index: true, follow: true },
+  openGraph: {
+    // El openGraph de la página reemplaza entero al de la plantilla: se repiten estos tres.
+    type: "website",
+    locale: "es_CO",
+    siteName: site.name,
+    title: "Política de privacidad",
+    description:
+      "Política de privacidad y tratamiento de datos personales de ALZAK GROUP S.A.S. (ALZAK Consulting & Research).",
+    url: "/privacidad",
+    images: [{ url: "/og-alzak.jpg", width: 1200, height: 630 }],
+  },
 };
 
 /**

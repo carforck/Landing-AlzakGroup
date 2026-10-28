@@ -21,12 +21,28 @@ import { Marker } from "../../src/components/Marker";
 import { LottieHero } from "../../src/components/LottieHero";
 import { RiskDemo } from "../../src/components/RiskDemo";
 import { SectionHeader } from "../../src/components/SectionHeader";
-import { lungCalculator as c } from "../../src/content/site";
+import { lungCalculator as c, site } from "../../src/content/site";
 
 export const metadata: Metadata = {
   title: "Calculadora de riesgo de cáncer de pulmón",
   description: c.metaDescription,
   alternates: { canonical: c.slug },
+  // Título e imagen propios al compartir (si no, hereda los de la portada).
+  openGraph: {
+    // El openGraph de la página reemplaza entero al de la plantilla: se repiten estos tres.
+    type: "website",
+    locale: "es_CO",
+    siteName: site.name,
+    title: "Calculadora de riesgo de cáncer de pulmón",
+    description: c.metaDescription,
+    url: c.slug,
+    images: [{ url: "/og-calculadora.jpg", width: 1200, height: 630, alt: "Calculadora de riesgo de cáncer de pulmón" }],
+  },
+  twitter: {
+    title: "Calculadora de riesgo de cáncer de pulmón",
+    description: c.metaDescription,
+    images: ["/og-calculadora.jpg"],
+  },
 };
 
 const ICONOS = {
