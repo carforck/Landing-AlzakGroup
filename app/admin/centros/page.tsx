@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { AlertTriangle, Database } from "lucide-react";
 import { CountUp } from "../../../src/components/CountUp";
 import {
-  CENTROS,
   faltaConfiguracion,
   obtenerResumen,
   type Resumen,
@@ -48,11 +48,11 @@ export default async function CentrosPage() {
   }
 
   return (
-    <div className="px-5 py-10 lg:px-10 lg:py-14">
+    <div className="px-4 py-7 sm:px-6 lg:px-8 lg:py-9">
       <div className="mx-auto max-w-6xl">
         <p className="eyebrow">Seguimiento</p>
         <h1 className="display mt-4 text-[2rem] sm:text-[2.5rem]">Centros</h1>
-        <p className="mt-4 max-w-2xl leading-relaxed text-ink-soft dark:text-body">
+        <p className="mt-1.5 max-w-2xl text-[13px] leading-relaxed text-ink-soft">
           Estado de cada institución con la calculadora desplegada, con su
           esquema de datos y cuánto lleva sin reportar.
         </p>
@@ -121,10 +121,16 @@ export default async function CentrosPage() {
                     return (
                       <tr key={c.centro}>
                         <td className="px-5 py-4 font-medium text-heading">
-                          {c.centro}
+                          {c.empresaId ? (
+                            <Link href={`/admin/empresas/${c.empresaId}`} className="link-underline">
+                              {c.centro}
+                            </Link>
+                          ) : (
+                            c.centro
+                          )}
                         </td>
                         <td className="px-5 py-4 font-mono text-xs text-ink-soft">
-                          {CENTROS[c.centro]}
+                          {c.esquema}
                         </td>
                         <td className="px-5 py-4 text-right tabular-nums text-heading">
                           {c.alto.toLocaleString("es-CO")}

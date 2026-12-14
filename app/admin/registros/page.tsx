@@ -4,7 +4,7 @@ import { CountUp } from "../../../src/components/CountUp";
 import { CentroSelector } from "../../../src/components/admin/CentroSelector";
 import { Paginador } from "../../../src/components/admin/Paginador";
 import {
-  CENTROS,
+  centrosSeguimiento,
   faltaConfiguracion,
   obtenerRegistrosAltos,
   type Centro,
@@ -20,8 +20,9 @@ export const dynamic = "force-dynamic";
 
 const POR_PAGINA = 25;
 
-function esCentro(v: string | undefined): v is Centro {
-  return typeof v === "string" && v in CENTROS;
+/** Celda sin valor: texto en gris en lugar de una raya. */
+function SinDato() {
+  return <span className="text-[12px] font-normal text-ink-soft">Sin dato</span>;
 }
 
 function fechaCorta(v: string | null) {
@@ -44,7 +45,9 @@ export default async function RegistrosPage({
 }) {
   const { centro: pedido, pagina: pagPedida } = await searchParams;
   const faltan = faltaConfiguracion();
-  const centro = esCentro(pedido) ? pedido : null;
+  const centros: Centro[] = (await centrosSeguimiento()).map((c) => c.nombre);
+  // Sólo se acepta un centro de la lista: lo que llega en la URL no elige esquema.
+  const centro = pedido && centros.includes(pedido) ? pedido : null;
   const pagina = Math.max(1, Number(pagPedida) || 1);
 
   let datos: PaginaRegistros | null = null;
@@ -61,10 +64,8 @@ export default async function RegistrosPage({
     }
   }
 
-  const centros = Object.keys(CENTROS) as Centro[];
-
   return (
-    <div className="px-5 py-10 lg:px-10 lg:py-14">
+    <div className="px-4 py-7 sm:px-6 lg:px-8 lg:py-9">
       <div className="mx-auto max-w-6xl">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -72,8 +73,8 @@ export default async function RegistrosPage({
             <h1 className="display mt-4 text-[2rem] sm:text-[2.5rem]">
               Registros en riesgo alto
             </h1>
-            <p className="mt-4 max-w-2xl leading-relaxed text-ink-soft dark:text-body">
-              Los de los cinco centros, ordenados del más reciente al más
+            <p className="mt-1.5 max-w-2xl text-[13px] leading-relaxed text-ink-soft">
+              Los de todos los centros activos, ordenados del más reciente al más
               antiguo. Use el selector para quedarse con una sola institución.
             </p>
           </div>
@@ -127,7 +128,7 @@ export default async function RegistrosPage({
                     value={datos.total.toLocaleString("es-CO")}
                     className="font-semibold text-heading"
                   />{" "}
-                  registros{centro ? ` en ${centro}` : " en los cinco centros"}
+                  registros{centro ? ` en ${centro}` : " en todos los centros"}
                 </p>
                 <span className="rounded-full bg-riesgo-alto px-3 py-1 text-xs font-medium text-white">
                   Riesgo alto
@@ -141,8 +142,31 @@ export default async function RegistrosPage({
                 </p>
               ) : (
                 <>
-                  <div className="overflow-x-auto">
-                    <table className="w-full min-w-[44rem] text-sm">
+                  {/* Celular: tarjetas; la tabla de seis columnas no cabe en 390 px. */}
+                  <ul className="divide-y divide-hairline sm:hidden">
+                    {datos.filas.map((f, i) => (
+                      <li key={`${f.centro}-${f.fecha}-${i}`} className="px-5 py-3.5">
+                        <div className="flex items-center justify-between gap-3">
+                          <span className="truncate text-sm font-medium text-heading">{f.centro}</span>
+                          <span className="shrink-0 text-sm font-semibold text-heading tabular-nums">
+                            {f.prob === null ? <SinDato /> : `${(f.prob * 100).toFixed(1).replace(".", ",")} %`}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-xs text-ink-soft tabular-nums">
+                          {[
+                            fechaCorta(f.fecha),
+                            f.edad !== null ? `${f.edad} años` : null,
+                            f.sexo === "M" ? "Hombre" : f.sexo === "F" ? "Mujer" : null,
+                            f.score !== null ? `score ${f.score.toFixed(3).replace(".", ",")}` : null,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="hidden overflow-x-auto sm:block">
+                    <table className="w-full text-sm">
                       <thead>
                         <tr className="border-b border-hairline text-left">
                           {[
@@ -179,23 +203,23 @@ export default async function RegistrosPage({
                               {fechaCorta(f.fecha)}
                             </td>
                             <td className="px-5 py-3 text-right tabular-nums text-heading">
-                              {f.edad ?? "—"}
+                              {f.edad ?? <SinDato />}
                             </td>
                             <td className="px-5 py-3 text-right text-heading">
                               {f.sexo === "M"
                                 ? "Hombre"
                                 : f.sexo === "F"
                                   ? "Mujer"
-                                  : "—"}
+                                  : <SinDato />}
                             </td>
                             <td className="px-5 py-3 text-right tabular-nums text-ink-soft">
                               {f.score === null
-                                ? "—"
+                                ? <SinDato />
                                 : f.score.toFixed(3).replace(".", ",")}
                             </td>
                             <td className="px-5 py-3 text-right font-semibold tabular-nums text-heading">
                               {f.prob === null
-                                ? "—"
+                                ? <SinDato />
                                 : `${(f.prob * 100).toFixed(1).replace(".", ",")} %`}
                             </td>
                           </tr>

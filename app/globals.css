@@ -638,17 +638,33 @@
  */
 @media (min-width: 64rem) {
   .admin-contenido {
-    padding-left: 18rem;
-    transition: padding-left 380ms cubic-bezier(0.16, 1, 0.3, 1);
+    padding-left: 15rem;
+    transition: padding-left 420ms cubic-bezier(0.32, 0.72, 0, 1);
   }
 
   .admin-sidebar[data-plegado="si"] ~ .admin-contenido {
-    padding-left: 4.75rem;
+    padding-left: 4.25rem;
   }
 
-  /* Portal por empresa: barra fija de 16rem, sin plegado. */
+  /*
+   * Portal por empresa: barra de 16rem que se pliega a 4.5rem. Mismo truco que
+   * el admin: PortalNav publica `data-plegado` y el contenido, que pinta el
+   * layout de servidor, lo sigue con el selector de hermano general.
+   */
   .portal-contenido {
     padding-left: 16rem;
+    transition: padding-left 420ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  .portal-barra[data-plegado="si"] ~ .portal-contenido {
+    padding-left: 4.5rem;
+  }
+}
+
+/* Sin animación para quien pidió menos movimiento: el cambio es inmediato. */
+@media (prefers-reduced-motion: reduce) {
+  .portal-contenido {
+    transition: none;
   }
 }
 
@@ -1111,4 +1127,643 @@
   .bento .sa-persona { opacity: 0.22; }
   .bento .sa-marcada { opacity: 1; }
   .bento .sa-aguja { transform: rotate(48deg); }
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+ * Administración con aspecto de aplicación de macOS.
+ *
+ * Todo vive bajo `.admin-mac` (lo pone AdminShell), así que el sitio público no
+ * cambia. Tres decisiones:
+ *
+ *  1. Tipografía del sistema de Apple: en un Mac sale San Francisco; en Windows
+ *     y Linux cae a Inter, que ya está cargada y es la más cercana.
+ *  2. Se redefinen los tokens neutros (superficie, filete, titular) con los
+ *     grises fríos de macOS en lugar de los cálidos de la marca. Como todas
+ *     las utilidades leen esas variables, las páginas existentes cambian sin
+ *     tocarlas. El acento sigue siendo el petróleo de la marca.
+ *  3. Las reglas que deben ganar a utilidades ya escritas en las páginas
+ *     (tamaño del titular, cabeceras de tabla) van sin capa: en Tailwind 4 lo
+ *     que no está en una capa gana a todas las capas.
+ * ══════════════════════════════════════════════════════════════════════════ */
+
+.admin-mac {
+  --color-surface: #ffffff;
+  --color-surface-muted: #f5f5f7;
+  --color-surface-sunken: #e8e8ed;
+  --color-hairline: #e3e3e8;
+  --color-body: #1d1d1f;
+  --color-heading: #1d1d1f;
+  --color-ink-soft: #6e6e73;
+
+  --mac-acento: var(--color-menta-700);
+  --mac-acento-hover: var(--color-menta-800);
+  --mac-ventana: #f5f5f7;
+  --mac-barra: rgba(236, 236, 240, 0.78);
+  --mac-toolbar: rgba(250, 250, 252, 0.8);
+  --mac-separador: rgba(0, 0, 0, 0.09);
+  --mac-seleccion: rgba(0, 0, 0, 0.075);
+  --mac-hover: rgba(0, 0, 0, 0.04);
+  --mac-cebra: rgba(0, 0, 0, 0.018);
+  --mac-sombra: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.05);
+  --mac-resorte: cubic-bezier(0.32, 0.72, 0, 1);
+  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+
+  font-family:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro", "Helvetica Neue", var(--font-inter), system-ui,
+    sans-serif;
+  font-size: 14px;
+  letter-spacing: -0.006em;
+  background: var(--mac-ventana);
+  color: var(--color-body);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.admin-mac ::selection {
+  background: color-mix(in srgb, var(--mac-acento) 28%, transparent);
+}
+
+/* Titular grande de cada pantalla, como el "large title" de macOS. */
+.admin-mac .display {
+  font-family:
+    -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", var(--font-inter), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 1.75rem;
+  letter-spacing: -0.024em;
+  line-height: 1.15;
+  margin-top: 0;
+}
+
+/* La ruta ya va en la barra de herramientas: la etiqueta de sección sobra. */
+.admin-mac .eyebrow {
+  display: none;
+}
+
+/* Listas al estilo Finder: cabecera sobria, filas cebra y resalte al pasar. */
+.admin-mac thead th {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--color-ink-soft);
+  padding-top: 0.6rem;
+  padding-bottom: 0.6rem;
+}
+.admin-mac tbody tr:nth-child(even) {
+  background: var(--mac-cebra);
+}
+.admin-mac tbody tr {
+  transition: background-color 120ms ease;
+}
+.admin-mac tbody tr:hover {
+  background: var(--mac-hover);
+}
+
+/* Barras de desplazamiento finas, como las superpuestas de macOS. */
+.admin-mac * {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0, 0, 0, 0.22) transparent;
+}
+
+@layer components {
+  /* ── Barra lateral (Finder) ─────────────────────────────────────────── */
+  .mac-barra {
+    background: var(--mac-barra);
+    backdrop-filter: saturate(180%) blur(24px);
+    -webkit-backdrop-filter: saturate(180%) blur(24px);
+    border-right: 1px solid var(--mac-separador);
+  }
+  /* En móvil la barra se superpone al contenido: casi opaca para que se lea. */
+  @media (max-width: 63.99rem) {
+    .mac-barra {
+      background: rgba(242, 242, 246, 0.97);
+    }
+  }
+
+  .mac-item {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    height: 2rem;
+    padding-inline: 0.625rem;
+    border-radius: 0.4375rem;
+    font-size: 13px;
+    color: var(--color-heading);
+    transition:
+      background-color 120ms ease,
+      transform 160ms var(--mac-resorte);
+  }
+  .mac-item:hover {
+    background: var(--mac-hover);
+  }
+  .mac-item:active {
+    transform: scale(0.98);
+  }
+  .mac-item[aria-current="page"] {
+    background: var(--mac-seleccion);
+    font-weight: 600;
+  }
+  .mac-item svg {
+    color: var(--mac-acento);
+  }
+
+  /* ── Barra de herramientas ──────────────────────────────────────────── */
+  .mac-toolbar {
+    background: var(--mac-toolbar);
+    backdrop-filter: saturate(180%) blur(20px);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    border-bottom: 1px solid var(--mac-separador);
+  }
+
+  .mac-icono {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 0.4375rem;
+    color: var(--color-ink-soft);
+    transition:
+      background-color 120ms ease,
+      color 120ms ease,
+      transform 160ms var(--mac-resorte);
+  }
+  .mac-icono:hover:not(:disabled) {
+    background: var(--mac-hover);
+    color: var(--color-heading);
+  }
+  .mac-icono:active:not(:disabled) {
+    transform: scale(0.94);
+  }
+  .mac-icono:disabled {
+    opacity: 0.35;
+  }
+
+  /* ── Botones ────────────────────────────────────────────────────────── */
+  .mac-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    height: 2rem;
+    padding-inline: 0.875rem;
+    border-radius: 0.4375rem;
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+    background: var(--color-surface);
+    color: var(--color-heading);
+    box-shadow:
+      0 0 0 0.5px rgba(0, 0, 0, 0.14),
+      0 1px 1.5px rgba(0, 0, 0, 0.08);
+    transition:
+      filter 120ms ease,
+      transform 160ms var(--mac-resorte),
+      background-color 120ms ease;
+  }
+  .mac-btn:hover:not(:disabled) {
+    background: #fbfbfd;
+  }
+  .mac-btn:active:not(:disabled) {
+    transform: scale(0.97);
+    filter: brightness(0.96);
+  }
+  .mac-btn:disabled {
+    opacity: 0.55;
+    cursor: wait;
+  }
+  .mac-btn:focus-visible,
+  .mac-icono:focus-visible,
+  .mac-item:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3.5px color-mix(in srgb, var(--mac-acento) 40%, transparent);
+  }
+  .mac-btn-primario {
+    background: var(--mac-acento);
+    color: #fff;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.16),
+      0 0 0 0.5px rgba(0, 0, 0, 0.12),
+      0 1px 2px rgba(0, 0, 0, 0.16);
+  }
+  .mac-btn-primario:hover:not(:disabled) {
+    background: var(--mac-acento-hover);
+  }
+  .mac-btn-peligro {
+    color: #b42318;
+  }
+
+  /* ── Campos ─────────────────────────────────────────────────────────── */
+  .mac-campo {
+    height: 2.125rem;
+    width: 100%;
+    border-radius: 0.4375rem;
+    border-width: 1px;
+    background: var(--color-surface);
+    padding-inline: 0.625rem;
+    font-size: 13px;
+    color: var(--color-heading);
+    outline: none;
+    box-shadow: inset 0 0.5px 1px rgba(0, 0, 0, 0.06);
+    transition:
+      box-shadow 140ms ease,
+      border-color 140ms ease;
+  }
+  .mac-campo::placeholder {
+    color: #a1a1a6;
+  }
+  .mac-campo:focus {
+    border-color: var(--mac-acento);
+    box-shadow: 0 0 0 3.5px color-mix(in srgb, var(--mac-acento) 32%, transparent);
+  }
+
+  /* Interruptor de macOS sobre un checkbox nativo: sigue siendo accesible. */
+  .mac-switch {
+    appearance: none;
+    position: relative;
+    flex-shrink: 0;
+    width: 2.125rem;
+    height: 1.25rem;
+    border-radius: 999px;
+    background: #d1d1d6;
+    cursor: pointer;
+    transition: background-color 200ms ease;
+  }
+  .mac-switch::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 1rem;
+    height: 1rem;
+    border-radius: 999px;
+    background: #fff;
+    box-shadow:
+      0 1px 2px rgba(0, 0, 0, 0.25),
+      0 0 0 0.5px rgba(0, 0, 0, 0.06);
+    transition: transform 260ms var(--mac-resorte);
+  }
+  .mac-switch:checked {
+    background: var(--mac-acento);
+  }
+  .mac-switch:checked::after {
+    transform: translateX(0.875rem);
+  }
+  .mac-switch:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3.5px color-mix(in srgb, var(--mac-acento) 40%, transparent);
+  }
+
+  /* ── Control segmentado ─────────────────────────────────────────────── */
+  .mac-segmentado {
+    display: inline-flex;
+    padding: 2px;
+    gap: 2px;
+    border-radius: 0.5rem;
+    background: rgba(0, 0, 0, 0.06);
+  }
+  .mac-segmento {
+    display: inline-flex;
+    align-items: center;
+    height: 1.75rem;
+    padding-inline: 0.875rem;
+    border-radius: 0.375rem;
+    font-size: 13px;
+    color: var(--color-heading);
+    transition:
+      background-color 160ms ease,
+      box-shadow 160ms ease;
+  }
+  .mac-segmento[aria-current="page"] {
+    background: var(--color-surface);
+    font-weight: 500;
+    box-shadow:
+      0 0 0 0.5px rgba(0, 0, 0, 0.08),
+      0 1px 2px rgba(0, 0, 0, 0.12);
+  }
+
+  /* ── Grupo de ajustes (como en Ajustes del Sistema) ─────────────────── */
+  .mac-grupo {
+    border-radius: 0.75rem;
+    background: var(--color-surface);
+    box-shadow: var(--mac-sombra);
+  }
+
+  .mac-tecla {
+    font-family: inherit;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.25rem;
+    height: 1.25rem;
+    padding-inline: 0.3rem;
+    border-radius: 0.3rem;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--color-ink-soft);
+    background: rgba(0, 0, 0, 0.05);
+    box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.08);
+  }
+}
+
+/* Llegada de cada pantalla: leve y rápida, como el cambio de vista en macOS. */
+@keyframes mac-aparecer {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.mac-aparecer {
+  animation: mac-aparecer 280ms cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+/* Paleta de búsqueda (⌘K), como Spotlight. */
+@keyframes mac-paleta {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.97);
+  }
+}
+@keyframes mac-velo {
+  from {
+    opacity: 0;
+  }
+}
+.mac-paleta {
+  animation: mac-paleta 240ms cubic-bezier(0.32, 0.72, 0, 1) both;
+  background: rgba(252, 252, 254, 0.86);
+  backdrop-filter: saturate(180%) blur(30px);
+  -webkit-backdrop-filter: saturate(180%) blur(30px);
+  box-shadow:
+    0 0 0 0.5px rgba(0, 0, 0, 0.12),
+    0 24px 60px -12px rgba(0, 0, 0, 0.35);
+}
+.mac-velo {
+  animation: mac-velo 200ms ease both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mac-aparecer,
+  .mac-paleta,
+  .mac-velo {
+    animation: none;
+  }
+  .mac-switch::after,
+  .mac-item,
+  .mac-btn,
+  .mac-icono {
+    transition: none;
+  }
+}
+
+/* ── Gráficas del panel ───────────────────────────────────────────────── */
+
+/* Caja flotante del mes activo, translúcida como los popovers de macOS. */
+.admin-mac .grafica-tooltip {
+  position: absolute;
+  z-index: 2;
+  min-width: 9.5rem;
+  padding: 0.5rem 0.75rem 0.55rem;
+  border-radius: 0.5rem;
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: saturate(180%) blur(18px);
+  -webkit-backdrop-filter: saturate(180%) blur(18px);
+  box-shadow:
+    0 0 0 0.5px rgba(0, 0, 0, 0.12),
+    0 8px 24px -6px rgba(0, 0, 0, 0.18),
+    0 2px 6px rgba(0, 0, 0, 0.06);
+  pointer-events: none;
+  white-space: nowrap;
+  transition:
+    left 140ms var(--mac-resorte),
+    top 140ms var(--mac-resorte);
+}
+
+/* Lienzo enfocable con teclado: anillo de foco del acento, como el resto. */
+.admin-mac .grafica-lienzo {
+  border-radius: 0.5rem;
+}
+.admin-mac .grafica-lienzo:focus-visible {
+  box-shadow: 0 0 0 3.5px color-mix(in srgb, var(--mac-acento) 32%, transparent);
+}
+
+/* El punto activo aparece con un leve crecimiento en lugar de saltar. */
+@keyframes grafica-punto {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+.admin-mac .grafica-activo {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: grafica-punto 160ms var(--mac-resorte) both;
+}
+
+/* Insignia de variación: gris si no cambia, verde o rojo del sistema si sí. */
+.admin-mac .grafica-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  flex-shrink: 0;
+  height: 1.25rem;
+  padding-inline: 0.4rem;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-ink-soft);
+  background: rgba(0, 0, 0, 0.05);
+}
+.admin-mac .grafica-chip-sube {
+  color: #1d7a36; /* 5,3:1 sobre su fondo, AA */
+  background: rgba(52, 199, 89, 0.13);
+}
+.admin-mac .grafica-chip-baja {
+  color: #c0251b; /* 5,4:1 sobre su fondo, AA */
+  background: rgba(255, 59, 48, 0.1);
+}
+
+.admin-mac .grafica-panel {
+  transition: box-shadow 160ms ease;
+}
+.admin-mac .grafica-panel:hover {
+  box-shadow:
+    0 0 0 0.5px rgba(0, 0, 0, 0.08),
+    0 4px 14px -4px rgba(0, 0, 0, 0.1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-mac .grafica-tooltip,
+  .admin-mac .grafica-panel {
+    transition: none;
+  }
+  .admin-mac .grafica-activo {
+    animation: none;
+  }
+}
+
+/* ── Reporte de seguimiento del Inicio ────────────────────────────────── */
+
+/* El control segmentado con botones (no enlaces): el elegido se marca con
+ * aria-pressed, que es lo que anuncia un lector de pantalla en un conmutador. */
+.admin-mac .mac-segmento[aria-pressed="true"] {
+  background: var(--color-surface);
+  font-weight: 500;
+  box-shadow:
+    0 0 0 0.5px rgba(0, 0, 0, 0.08),
+    0 1px 2px rgba(0, 0, 0, 0.12);
+}
+.admin-mac .mac-segmento:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--mac-acento) 45%, transparent);
+}
+
+/* Leyenda de la gráfica: cada centro es una pastilla que se enciende o apaga. */
+.admin-mac .leyenda-centro {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 1.625rem;
+  padding-inline: 0.6rem;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-heading);
+  background: rgba(0, 0, 0, 0.04);
+  transition: background-color 120ms ease;
+}
+.admin-mac .leyenda-centro:hover {
+  background: rgba(0, 0, 0, 0.075);
+}
+.admin-mac .leyenda-centro:focus-visible,
+.admin-mac .tabla-orden:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--mac-acento) 45%, transparent);
+}
+/* Oculto: tachado y gris (no solo atenuado), para que el estado no dependa del color. */
+.admin-mac .leyenda-centro-oculto {
+  color: var(--color-ink-soft);
+  text-decoration: line-through;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.1);
+}
+
+/* Cabecera ordenable: el botón ocupa el texto y el icono, con foco visible. */
+.admin-mac .tabla-orden {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  border-radius: 0.25rem;
+  font: inherit;
+  color: inherit;
+}
+.admin-mac .tabla-orden:hover {
+  color: var(--color-heading);
+}
+
+/* Líneas que se atenúan con suavidad al resaltar un centro en la leyenda. */
+.admin-mac .grafica-linea {
+  transition:
+    opacity 160ms ease,
+    stroke-width 160ms ease;
+}
+
+/* Franja de último registro: fila con desplazamiento interno y ajuste por
+ * bloque, así nunca empuja la página a lo ancho. */
+.admin-mac .franja-centros {
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scroll-padding-inline: 1rem;
+}
+.admin-mac .franja-centros > * {
+  scroll-snap-align: start;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-mac .grafica-linea,
+  .admin-mac .leyenda-centro {
+    transition: none;
+  }
+}
+
+/*
+ * Logo de cada empresa como fondo del portal (ver layout del portal). Va por
+ * DEBAJO del contenido con z-index -1 dentro del contenedor del portal, que
+ * es un contexto de apilamiento propio (clase `isolate`): queda sobre el gris
+ * de fondo y bajo tarjetas y tablas, sin subir el contenido de capa (eso
+ * dejaría los modales por debajo de la barra lateral). Centrado en el área de
+ * contenido: sigue el ancho de la barra lateral, abierta o plegada.
+ */
+.portal-fondo {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: -1;
+  /* Grande a propósito: es fondo, no sello. Los logos anchos se limitan por
+     ancho y los cuadrados (Biotórax, Medisinú) por alto. */
+  width: min(62rem, 72vw);
+  max-height: 70vh;
+  transform: translate(-50%, -50%);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+  opacity: 0.09;
+  filter: grayscale(1);
+  pointer-events: none;
+  transition: left 420ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@media (min-width: 64rem) {
+  /* Centro del área de contenido: mitad de pantalla más mitad de la barra. */
+  .portal-fondo {
+    left: calc(50% + 8rem);
+  }
+  .portal-barra[data-plegado="si"] ~ .portal-fondo {
+    left: calc(50% + 2.25rem);
+  }
+}
+
+@media (max-width: 63.99rem) {
+  .portal-fondo {
+    width: 90vw;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .portal-fondo {
+    transition: none;
+  }
+}
+
+/*
+ * Tarjetas translúcidas en el portal, para que el logo de fondo se vea por
+ * debajo del contenido (con tarjetas opacas sólo asomaba entre bloques). Al
+ * 74 % de blanco el logo queda en torno a un 3 % dentro de la tarjeta: se
+ * percibe sin competir con el texto. Se excluyen los elementos que flotan
+ * sobre otro contenido (tooltips, menús, modales, la barra fija de la
+ * encuesta): translúcidos sobre texto se leerían mal. Sin desenfoque a
+ * propósito: en listas largas de tarjetas penaliza el desplazamiento en
+ * celulares modestos.
+ */
+.portal-contenido
+  .bg-surface:not(.absolute, .fixed, .sticky, [role="menu"], [role="dialog"], [role="dialog"] *, [role="tooltip"]) {
+  background-color: rgb(255 255 255 / 0.74);
+}
+
+/* Al imprimir, el contenido va sin barra: el logo se centra en la hoja. */
+@media print {
+  /* Sin menús: la hoja impresa (por ejemplo el resultado de la encuesta)
+     muestra sólo el contenido. */
+  .portal-barra {
+    display: none !important;
+  }
+  .portal-contenido {
+    padding-left: 0 !important;
+  }
+  .portal-fondo {
+    left: 50%;
+    opacity: 0.06;
+  }
 }

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { AlertTriangle, Database } from "lucide-react";
 import { SerieChart } from "../../../src/components/admin/SerieChart";
 import {
-  CENTROS,
+  centrosSeguimiento,
   faltaConfiguracion,
   obtenerSerie,
   type Centro,
@@ -20,26 +20,27 @@ export default async function EvolucionPage() {
   const faltan = faltaConfiguracion();
 
   let serie: PuntoSerie[] = [];
+  let centros: Centro[] = [];
   let error: string | null = null;
   if (!faltan.length) {
     try {
-      serie = await obtenerSerie();
+      const lista = await centrosSeguimiento();
+      centros = lista.map((c) => c.nombre);
+      serie = await obtenerSerie(lista);
     } catch (e) {
       error = e instanceof Error ? e.message : "Error desconocido";
     }
   }
 
-  const centros = Object.keys(CENTROS) as Centro[];
-
   return (
-    <div className="px-5 py-10 lg:px-10 lg:py-14">
+    <div className="px-4 py-7 sm:px-6 lg:px-8 lg:py-9">
       <div className="mx-auto max-w-6xl">
         <p className="eyebrow">Seguimiento</p>
         <h1 className="display mt-4 text-[2rem] sm:text-[2.5rem]">
           Evolución de registros
         </h1>
-        <p className="mt-4 max-w-2xl leading-relaxed text-ink-soft dark:text-body">
-          Tamizajes por mes, agregando los cinco centros. Las fechas se normalizan
+        <p className="mt-1.5 max-w-2xl text-[13px] leading-relaxed text-ink-soft">
+          Tamizajes por mes, agregando todos los centros activos. Las fechas se normalizan
           al leerlas porque cada centro las guarda en un formato distinto.
         </p>
 

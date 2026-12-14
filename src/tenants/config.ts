@@ -1,10 +1,14 @@
 import "server-only";
 import type { StaticImageData } from "next/image";
 import biotorax from "./marcas/biotorax.webp";
+// Sin el margen vacío del original: en placas pequeñas el símbolo quedaba diminuto.
+import biotoraxCorto from "./marcas/biotorax-corto.webp";
 import foscal from "./marcas/foscal.webp";
 import medisinu from "./marcas/medisinu.webp";
 import sanitas from "./marcas/sanitas.webp";
+import sanitasFondo from "./marcas/sanitas-fondo.webp";
 import sura from "./marcas/sura.webp";
+import suraFondo from "./marcas/sura-fondo.webp";
 import alzak from "./marcas/alzak.png";
 
 /**
@@ -34,6 +38,12 @@ export type Empresa = {
   /** Si `data` guarda departamento y municipio de residencia. */
   geografia: boolean;
   logo: StaticImageData;
+  /**
+   * Logo sin el "EPS" delante (sólo la marca: SURA, Sanitas), para la barra
+   * lateral y el fondo del portal, como pidió Carlos. El oficial completo
+   * (`logo`) se mantiene para la bienvenida. Si no se define, se usa `logo`.
+   */
+  logoCorto?: StaticImageData;
   /**
    * Edad mínima de la encuesta. El protocolo es de 50 a 80 años; Sanitas abrió
    * su tamizaje desde los 18 (ver calculadora-sanitas).
@@ -67,6 +77,7 @@ const EMPRESAS: Empresa[] = [
     usuariosConFicha: true,
     geografia: true,
     logo: sura,
+    logoCorto: suraFondo,
     color: { primario: "#0033A0", profundo: "#001A57", acento: "#00AEC7", suave: "#E6F7FA" },
   },
   {
@@ -79,6 +90,7 @@ const EMPRESAS: Empresa[] = [
     usuariosConFicha: true,
     geografia: true,
     logo: sanitas,
+    logoCorto: sanitasFondo,
     color: { primario: "#0067BA", profundo: "#002F6C", acento: "#00AEEF", suave: "#E9F3FB" },
   },
   {
@@ -115,6 +127,7 @@ const EMPRESAS: Empresa[] = [
     usuariosConFicha: false,
     geografia: false,
     logo: biotorax,
+    logoCorto: biotoraxCorto,
     color: { primario: "#006E8A", profundo: "#002F45", acento: "#2BB3C0", suave: "#E6F4F7" },
   },
   {

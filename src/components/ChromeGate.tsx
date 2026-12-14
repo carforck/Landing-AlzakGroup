@@ -25,6 +25,8 @@ const PREFIJOS_SIN_CROMO = ["/admin", "/portal"];
 export function ChromeGate({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   if (SIN_CROMO.has(pathname)) return null;
+  // Los pasos del ingreso (puente, recuperar, invitación, empresa) van igual de solos.
+  if (pathname.startsWith(`${access.href}/`)) return null;
   if (PREFIJOS_SIN_CROMO.some((pre) => pathname.startsWith(pre))) return null;
   return <>{children}</>;
 }

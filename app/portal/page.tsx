@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowRight, LogOut } from "lucide-react";
-import { esEquipo, leerSesion } from "../../src/lib/sesion";
+import { esEquipo, leerCuenta, leerSesion } from "../../src/lib/sesion";
 import { todasLasEmpresas } from "../../src/tenants/config";
 import { salir } from "../acceso/actions";
 
@@ -17,11 +17,13 @@ export const metadata: Metadata = {
  *
  * Sólo lo ve quien entró con la clave compartida: ahí sí se puede mostrar la
  * lista de clientes, porque ya hay autenticación (la regla de no publicarla
- * es para la pantalla de ingreso, que ve cualquiera). Un usuario de una
- * empresa va directo a la suya.
+ * es para la pantalla de ingreso, que ve cualquiera). Quien tiene cuenta va
+ * a su propio selector (/acceso/empresa), que sólo lista SUS empresas; es lo
+ * que abre "Cambiar de empresa" en el menú del portal.
  */
 export default async function PortalInicio() {
   if (!(await esEquipo())) {
+    if (await leerCuenta()) redirect("/acceso/empresa");
     const s = await leerSesion();
     redirect(s ? `/portal/${s.empresa}` : "/acceso");
   }

@@ -2,7 +2,8 @@
 
 import { useActionState, useState } from "react";
 import Image from "next/image";
-import { AlertCircle, Eye, EyeOff, LockKeyhole, UserRound } from "lucide-react";
+import Link from "next/link";
+import { AlertCircle, CheckCircle2, Eye, EyeOff, LockKeyhole, UserRound } from "lucide-react";
 import { access, brand, site } from "../content/site";
 import { ingresar, type EstadoIngreso } from "../../app/acceso/actions";
 
@@ -21,11 +22,16 @@ const INICIAL: EstadoIngreso = { error: null, usuario: "" };
  *  2. El error es el mismo exista o no el usuario, para no confirmar cuentas.
  *  3. La clave viaja sólo en el POST de la acción de servidor; no se guarda en
  *     estado más allá del campo, y tras un error se vacía.
+ *
+ * Un solo campo, "Correo o usuario": con correo entra la cuenta de la
+ * plataforma; con el usuario de la aplicación anterior se valida contra Shiny
+ * y se pasa al puente para empezar a usar el correo.
  */
-export function LoginForm() {
+export function LoginForm({ aviso }: { aviso?: string | null }) {
   const [estado, enviar, enviando] = useActionState(ingresar, INICIAL);
   const [verClave, setVerClave] = useState(false);
-  const [olvido, setOlvido] = useState(false);
+  const idError = "ingreso-error";
+  const conError = estado.error ? idError : undefined;
 
   return (
     <div className="w-full max-w-md">
@@ -65,6 +71,14 @@ export function LoginForm() {
           {access.lead}
         </p>
 
+        {/* Aviso tras restablecer la clave o cerrar todas las sesiones (lo pasa la página). */}
+        {aviso && !estado.error ? (
+          <div role="status" className="mt-6 flex items-start gap-3 rounded-xl border border-menta-200 bg-menta-50 p-4 dark:border-menta-900 dark:bg-menta-900/30">
+            <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-menta-700 dark:text-menta-300" strokeWidth={2.25} />
+            <p className="text-sm text-menta-900 dark:text-menta-100">{aviso}</p>
+          </div>
+        ) : null}
+
         <div className="mt-8 space-y-5">
           <label className="block">
             <span className="text-sm font-medium text-heading">
@@ -80,6 +94,10 @@ export function LoginForm() {
                 name="usuario"
                 autoComplete="username"
                 required
+                spellCheck={false}
+                autoCapitalize="none"
+                aria-invalid={estado.error ? true : undefined}
+                aria-describedby={conError}
                 defaultValue={estado.usuario}
                 placeholder={access.fields.user.placeholder}
                 className="h-12 w-full rounded-xl border border-hairline bg-surface pr-4 pl-11 text-sm text-heading transition-colors duration-200 outline-none placeholder:text-ink-soft focus:border-menta-500 focus:ring-3 focus:ring-menta-400/20"
@@ -101,6 +119,8 @@ export function LoginForm() {
                 name="clave"
                 autoComplete="current-password"
                 required
+                aria-invalid={estado.error ? true : undefined}
+                aria-describedby={conError}
                 placeholder={access.fields.password.placeholder}
                 className="h-12 w-full rounded-xl border border-hairline bg-surface pr-12 pl-11 text-sm text-heading transition-colors duration-200 outline-none placeholder:text-ink-soft focus:border-menta-500 focus:ring-3 focus:ring-menta-400/20"
               />
@@ -130,23 +150,17 @@ export function LoginForm() {
         </div>
 
         <div className="mt-4 flex justify-end">
-          <button
-            type="button"
-            onClick={() => setOlvido((v) => !v)}
-            aria-expanded={olvido}
-            className="text-sm text-ink-soft transition-colors duration-200 hover:text-menta-600 dark:hover:text-menta-300"
+          <Link
+            href={access.forgotHref}
+            className="inline-flex min-h-10 items-center text-sm text-ink-soft transition-colors duration-200 hover:text-menta-600 dark:hover:text-menta-300"
           >
             <span className="link-underline">{access.forgot}</span>
-          </button>
+          </Link>
         </div>
-        {olvido ? (
-          <p className="mt-3 rounded-xl bg-surface-muted p-4 text-xs leading-relaxed text-ink-soft dark:text-body">
-            {access.forgotHint}
-          </p>
-        ) : null}
 
         {estado.error ? (
           <div
+            id={idError}
             role="alert"
             className="mt-5 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 dark:border-red-900 dark:bg-red-950/30"
           >

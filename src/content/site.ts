@@ -630,13 +630,18 @@ export const access = {
   title: "Ingrese al aplicativo",
   lead: "Este acceso es para el personal de salud de las instituciones que tienen la calculadora desplegada. Si usted es paciente, su institución le indicará cómo realizar el tamizaje.",
   fields: {
-    user: { label: "Usuario", placeholder: "Su usuario institucional" },
+    /*
+     * Un solo campo para las dos formas de entrar: el correo (cuentas de la
+     * plataforma) o el usuario de la aplicación anterior, que al validarse
+     * pasa por el puente a correo (/acceso/migrar).
+     */
+    user: { label: "Correo o usuario", placeholder: "nombre@institucion.com o su usuario" },
     password: { label: "Contraseña", placeholder: "Su contraseña" },
   },
   submit: "Ingresar",
   forgot: "¿Olvidó su contraseña?",
-  forgotHint:
-    "El restablecimiento lo gestiona el administrador de su institución. Escriba a soporte y le indicaremos el procedimiento.",
+  /** Ruta de la recuperación por correo. */
+  forgotHref: "/acceso/recuperar",
   back: "Volver a la calculadora",
 
   /**

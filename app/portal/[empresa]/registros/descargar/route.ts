@@ -1,46 +1,46 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { exportarRegistros, leerFiltros } from "../../../../../src/lib/portal-db";
-import { leerSesion } from "../../../../../src/lib/sesion";
-import { empresaPorSlug, puede } from "../../../../../src/tenants/config";
+import { armarCsv } from "../../../../../src/lib/csv";
+import { tablaDescarga } from "../../../../../src/lib/portal-db";
+import { CABECERAS_PRIVADAS, empresaConPermiso, leerPeticion } from "../../../../../src/lib/portal-descarga";
 
 export const dynamic = "force-dynamic";
 
 /**
- * Descarga de lo filtrado en el visor, con todas las columnas de `data`.
+ * Descarga de lo filtrado en el visor, con las columnas elegidas en el panel
+ * de descarga (todas si no se indica ninguna).
  *
- * CSV con BOM y punto y coma: así Excel en español lo abre con tildes y en
- * columnas sin pasar por el asistente de importación. Shiny entregaba .xlsx;
+ * CSV con BOM y punto y coma por defecto: así Excel en español lo abre con
+ * tildes y en columnas sin pasar por el asistente de importación. Se admite
+ * coma para quien lo abre en otras herramientas. Shiny entregaba .xlsx;
  * generar xlsx exigiría una dependencia más y el contenido es el mismo.
  */
 export async function GET(req: NextRequest, ctx: { params: Promise<{ empresa: string }> }) {
   const { empresa: slug } = await ctx.params;
-  const sesion = await leerSesion(slug);
-  // Mismas reglas que las páginas: la empresa sale de la sesión, no de la URL.
-  if (!sesion || sesion.empresa !== slug || !puede(sesion.rol, "registros")) {
-    return new NextResponse("No autorizado", { status: 401, headers: { "Cache-Control": "no-store" } });
-  }
-  const empresa = empresaPorSlug(sesion.empresa)!;
+  const empresa = await empresaConPermiso(slug);
+  if (empresa instanceof NextResponse) return empresa;
 
-  const sp = Object.fromEntries(req.nextUrl.searchParams);
-  const filas = await exportarRegistros(empresa, leerFiltros(sp, empresa));
+  const leida = await leerPeticion(req, empresa);
+  if (!leida.ok) return leida.respuesta;
+  const { filtros, columnas, separador, documentosTexto } = leida.peticion;
 
-  const columnas = filas.length ? Object.keys(filas[0]) : [];
-  const celda = (v: unknown) => {
-    if (v === null || v === undefined) return "";
-    const s = v instanceof Date ? v.toISOString().slice(0, 10) : String(v);
-    // Comillas siempre que haga falta, y neutralizar fórmulas: un nombre que
-    // empiece por "=" se ejecutaría al abrir el archivo en Excel.
-    const seguro = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
-    return /[;"\n\r]/.test(seguro) ? `"${seguro.replace(/"/g, '""')}"` : seguro;
-  };
-  const cuerpo = [columnas.join(";"), ...filas.map((f) => columnas.map((c) => celda(f[c])).join(";"))].join("\r\n");
+  // Misma función que la vista previa, sin límite de filas.
+  const tabla = await tablaDescarga(empresa, filtros, columnas);
+  // Con "documentos como texto", la columna de documento va como ="…" para
+  // que Excel no la pase a notación científica (ver `celdaTextoExcel`).
+  const iDocumento = tabla.columnas.findIndex((c) => c.clave === "documento");
+  const cuerpo = armarCsv(
+    tabla.columnas.map((c) => c.titulo),
+    tabla.filas,
+    separador,
+    documentosTexto && iDocumento >= 0 ? [iDocumento] : [],
+  );
 
-  const sello = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
-  return new NextResponse(`﻿${cuerpo}`, {
+  const dia = new Date().toLocaleDateString("en-CA", { timeZone: "America/Bogota" });
+  return new NextResponse(cuerpo, {
     headers: {
+      ...CABECERAS_PRIVADAS,
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="registros_${empresa.slug}_${sello}.csv"`,
-      "Cache-Control": "no-store",
+      "Content-Disposition": `attachment; filename="registros_${empresa.slug}_${dia}.csv"`,
     },
   });
 }

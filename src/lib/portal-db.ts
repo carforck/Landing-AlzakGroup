@@ -2,6 +2,7 @@ import "server-only";
 import { createHash, timingSafeEqual } from "node:crypto";
 import type mysql from "mysql2/promise";
 import { FECHA, pool } from "./capulmon-db";
+import { valorSeguro } from "./csv";
 import { ROLES, todasLasEmpresas, type Empresa, type Rol } from "../tenants/config";
 
 /**
@@ -521,14 +522,200 @@ export async function obtenerRegistros(
   return { filas: filas.map((r) => ({ ...r }) as FilaVisor), total: Number(total) };
 }
 
-/** Todas las columnas, para la descarga. Mismo filtro que la tabla. */
-export async function exportarRegistros(empresa: Empresa, f: Filtros): Promise<FilaVisor[]> {
+/**
+ * Mismo filtro que la tabla. Sin opciones devuelve todas las columnas de
+ * `data` tal cual (uso original). Con `columnas` sólo pide esas, y deben venir
+ * ya validadas contra `columnasDescarga`: el nombre va dentro del SQL, así que
+ * aquí se vuelve a comprobar contra el catálogo por si alguien llama sin pasar
+ * por la validación.
+ */
+export async function exportarRegistros(
+  empresa: Empresa,
+  f: Filtros,
+  opciones: { columnas?: readonly string[]; limite?: number } = {},
+): Promise<FilaVisor[]> {
   const { sql, params } = where(f);
+  let cols = "*";
+  if (opciones.columnas) {
+    const permitidas = new Set((await columnasDescarga(empresa)).map((c) => c.clave));
+    const pedidas = opciones.columnas.filter((c) => permitidas.has(c));
+    if (!pedidas.length) return [];
+    cols = pedidas.map(expresionColumna).join(", ");
+  }
+  const limite = opciones.limite ? "LIMIT ?" : "";
   const [filas] = await pool().query<mysql.RowDataPacket[]>(
-    `SELECT * FROM \`${empresa.esquema}\`.data ${sql} ORDER BY ${FECHA} DESC`,
-    params,
+    `SELECT ${cols} FROM \`${empresa.esquema}\`.data ${sql} ORDER BY ${FECHA} DESC ${limite}`,
+    opciones.limite ? [...params, opciones.limite] : params,
   );
   return filas.map((r) => ({ ...r }) as FilaVisor);
+}
+
+// ── Descarga con selección de columnas ──────────────────────────────────
+
+export type ColumnaDescarga = {
+  clave: string;
+  titulo: string;
+  /** Dato que identifica a la persona: se quita con el preajuste "Sin datos de identificación". */
+  identifica: boolean;
+};
+
+/** Datos que señalan a una persona concreta, o permiten volver a ella cruzando tablas. */
+const IDENTIFICAN = new Set(["nombre", "apellido", "tipo_doc", "documento", "fecha_nac", "user", "id_registro"]);
+
+/**
+ * Columnas de `data` que no muestra el visor pero sí llevaba la descarga
+ * (que antes era `SELECT *`). Se nombran aquí para que la lista blanca sea
+ * código nuestro: lo que no esté en este catálogo no llega nunca al SQL.
+ */
+const COLUMNAS_EXTRA: readonly { clave: string; titulo: string }[] = [
+  { clave: "id_registro", titulo: "Id. de registro" },
+  { clave: "fecha_nac", titulo: "Fecha de nacimiento" },
+  { clave: "rol", titulo: "Rol de quien registró" },
+  { clave: "ca_pulmon", titulo: "Cáncer de pulmón" },
+  { clave: "ca_pulmon_fam", titulo: "Antecedente familiar de cáncer de pulmón" },
+  { clave: "ca_ant", titulo: "Otro cáncer relacionado con tabaco" },
+  { clave: "fumador_year", titulo: "Años fumando" },
+  { clave: "n_cigarrillos_dia", titulo: "Cigarrillos al día" },
+  { clave: "fumador_pasivo", titulo: "Fumador pasivo" },
+  { clave: "fumador_pasivo_year", titulo: "Años como fumador pasivo" },
+  { clave: "vaping", titulo: "Vapeo" },
+  { clave: "vaping_year", titulo: "Años de vapeo" },
+  { clave: "hap", titulo: "Humo de leña o carbón" },
+  { clave: "hap_year", titulo: "Años de humo de leña o carbón" },
+  { clave: "asbesto", titulo: "Asbesto" },
+  { clave: "edad_inicio_asbesto", titulo: "Edad de inicio asbesto" },
+  { clave: "asbesto_year", titulo: "Años de asbesto" },
+  { clave: "diesel", titulo: "Humo de diésel" },
+  { clave: "edad_inicio_diesel", titulo: "Edad de inicio diésel" },
+  { clave: "diesel_year", titulo: "Años de diésel" },
+  { clave: "pintura", titulo: "Pinturas o disolventes" },
+  { clave: "edad_inicio_pintura", titulo: "Edad de inicio pinturas" },
+  { clave: "pintura_year", titulo: "Años de pinturas" },
+  { clave: "risk", titulo: "Puntaje del modelo" },
+];
+
+// Las bases de cada empresa no tienen las mismas columnas (Foscal trae
+// `id_registro` y `ca_pulmon`, SURA no). Se leen una vez por proceso.
+const columnasExistentes = new Map<string, Promise<Set<string>>>();
+
+function existentes(empresa: Empresa): Promise<Set<string>> {
+  let p = columnasExistentes.get(empresa.esquema);
+  if (!p) {
+    p = pool()
+      .query<mysql.RowDataPacket[]>(`SHOW COLUMNS FROM \`${empresa.esquema}\`.data`)
+      .then(([filas]) => new Set(filas.map((f) => String(f.Field))));
+    // Si falla (base caída), no se guarda el error: el siguiente intento vuelve a preguntar.
+    p.catch(() => columnasExistentes.delete(empresa.esquema));
+    columnasExistentes.set(empresa.esquema, p);
+  }
+  return p;
+}
+
+/**
+ * Lista blanca de columnas descargables, en el orden del visor y luego las
+ * demás. Es la única fuente para validar lo que pide el navegador.
+ */
+export async function columnasDescarga(empresa: Empresa): Promise<ColumnaDescarga[]> {
+  const hay = await existentes(empresa);
+  return [...columnasVisor(empresa), ...COLUMNAS_EXTRA]
+    .filter((c) => c.clave === "fecha" || hay.has(c.clave))
+    .map((c) => ({ clave: c.clave, titulo: c.titulo, identifica: IDENTIFICAN.has(c.clave) }));
+}
+
+/** SQL de cada columna. Sólo se llama con claves del catálogo, nunca con texto del visitante. */
+function expresionColumna(clave: string) {
+  if (clave === "fecha") return `DATE_FORMAT(${FECHA}, '%Y-%m-%d %H:%i') AS fecha`;
+  if (clave === "fecha_nac") return "DATE_FORMAT(fecha_nac, '%Y-%m-%d') AS fecha_nac";
+  return `\`${clave}\``;
+}
+
+/**
+ * Valor tal como sale en el archivo: los lugares sin código DANE, el sexo en
+ * palabras y la probabilidad en porcentaje con coma decimal, como se lee en
+ * pantalla. Una probabilidad fuera de 0 a 1 es un dato dañado: se dice y se
+ * conserva el valor guardado para poder corregirlo.
+ */
+function formatoCelda(clave: string, v: unknown): string {
+  if (v === null || v === undefined || v === "") return "";
+  if (v instanceof Date) return v.toISOString().slice(0, 10);
+  switch (clave) {
+    case "departamento":
+    case "municipio":
+      return nombreLugar(String(v));
+    case "sexo":
+      return v === "M" ? "Hombre" : v === "F" ? "Mujer" : String(v);
+    case "prob": {
+      const n = Number(v);
+      if (Number.isFinite(n) && n >= 0 && n <= 1) return `${(n * 100).toFixed(2).replace(".", ",")} %`;
+      return `Fuera de rango (${String(v)})`;
+    }
+    case "risk": {
+      const n = Number(v);
+      return Number.isFinite(n) ? n.toFixed(4).replace(".", ",") : String(v);
+    }
+    default:
+      return String(v);
+  }
+}
+
+export type TablaDescarga = {
+  columnas: ColumnaDescarga[];
+  /** Celdas ya formateadas y neutralizadas: sólo falta escaparlas para el CSV. */
+  filas: string[][];
+  total: number;
+};
+
+/**
+ * Una sola fuente para la vista previa y el archivo: las dos rutas llaman
+ * aquí, así lo que se ve antes de bajar es exactamente lo que trae el CSV.
+ * `columnas` debe venir validada contra `columnasDescarga`.
+ */
+export async function tablaDescarga(
+  empresa: Empresa,
+  f: Filtros,
+  columnas: readonly string[],
+  limite?: number,
+  /**
+   * El apóstrofo que neutraliza fórmulas sólo tiene sentido en una hoja de
+   * cálculo. La hoja impresa pide los valores tal cual (false): en papel un
+   * "'=" delante del nombre sería ruido.
+   */
+  neutralizar = true,
+): Promise<TablaDescarga> {
+  const catalogo = await columnasDescarga(empresa);
+  const elegidas = catalogo.filter((c) => columnas.includes(c.clave));
+  const { sql, params } = where(f);
+  const [filas, [conteo]] = await Promise.all([
+    exportarRegistros(empresa, f, { columnas: elegidas.map((c) => c.clave), limite }),
+    pool()
+      .query<mysql.RowDataPacket[]>(`SELECT COUNT(*) AS total FROM \`${empresa.esquema}\`.data ${sql}`, params)
+      .then(([r]) => r),
+  ]);
+  return {
+    columnas: elegidas,
+    filas: filas.map((r) =>
+      elegidas.map((c) => (neutralizar ? valorSeguro(formatoCelda(c.clave, r[c.clave])) : formatoCelda(c.clave, r[c.clave]))),
+    ),
+    total: Number(conteo?.total ?? 0),
+  };
+}
+
+/**
+ * Registros por nivel de riesgo con los mismos filtros que la descarga, para
+ * el resumen de la primera hoja impresa. Se cuenta en SQL y no con las filas
+ * traídas porque la columna de nivel puede no ir en la selección.
+ */
+export async function nivelesDescarga(empresa: Empresa, f: Filtros): Promise<Conteo[]> {
+  const { sql, params } = where(f);
+  const [filas] = await pool().query<mysql.RowDataPacket[]>(
+    `SELECT class_risk AS etiqueta, COUNT(*) AS n FROM \`${empresa.esquema}\`.data ${sql} GROUP BY class_risk`,
+    params,
+  );
+  const n = (etiqueta: string) => Number(filas.find((r) => r.etiqueta === etiqueta)?.n ?? 0);
+  const conocidos = NIVELES.map((etiqueta) => ({ etiqueta, n: n(etiqueta) }));
+  // Lo que no es uno de los tres niveles (vacío o dañado) se cuenta aparte para que la suma cuadre.
+  const otros = filas.filter((r) => !esNivel(r.etiqueta ?? undefined)).reduce((a, r) => a + Number(r.n), 0);
+  return otros ? [...conocidos, { etiqueta: "Sin nivel", n: otros }] : conocidos;
 }
 
 // ── Usuarios (consulta) ─────────────────────────────────────────────────

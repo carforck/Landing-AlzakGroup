@@ -7,7 +7,7 @@ import { ChevronDown, Filter, X } from "lucide-react";
 type Geo = { departamento: string; municipios: string[] };
 
 /** Igual que `nombreLugar` del servidor: quita el código DANE para leer. El valor enviado no cambia. */
-function etiqueta(v: string) {
+export function etiqueta(v: string) {
   const menores = new Set(["de", "del", "la", "las", "los", "y", "el"]);
   return v
     .replace(/^\d+\s*-\s*/, "")
@@ -22,7 +22,7 @@ function etiqueta(v: string) {
     .replace(/D\.c\./g, "D.C.");
 }
 
-const campo =
+export const campo =
   "h-10 w-full rounded-lg border border-hairline bg-surface px-3 text-sm text-heading outline-none focus:border-[var(--t-primario)]";
 
 /**

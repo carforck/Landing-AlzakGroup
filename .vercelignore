@@ -2,3 +2,5 @@
 .claude
 # Documentos internos (propuestas, PDFs).
 RECURSOS
+# Copias de seguridad locales (datos de pacientes): nunca se publican.
+respaldos-locales

@@ -25,3 +25,6 @@ RECURSOS/
 
 # Copias de trabajo de agentes (git worktree): no se versionan.
 .claude/worktrees/
+
+# Copias de seguridad locales de las bases de los centros (datos de pacientes): nunca se versionan.
+respaldos-locales/

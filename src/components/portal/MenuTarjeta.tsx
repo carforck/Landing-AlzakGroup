@@ -1,12 +1,16 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Check, Download, Link2, MoreHorizontal } from "lucide-react";
+import { DialogoCsv } from "./DialogoCsv";
+import { leerMarca } from "./useDialogo";
 
 /**
  * Menú "⋯" de una tarjeta, como en Radar: descargar los datos de la gráfica y
  * copiar un enlace que lleva directo a ella. Los datos son agregados, nunca
  * registros de pacientes, así que el CSV se arma aquí con lo que ya se ve.
+ * "Descargar CSV" no baja de inmediato: abre una vista previa donde se eligen
+ * las columnas.
  */
 export function MenuTarjeta({
   ancla,
@@ -18,6 +22,9 @@ export function MenuTarjeta({
   const [abierto, setAbierto] = useState(false);
   const [copiado, setCopiado] = useState(false);
   const caja = useRef<HTMLDivElement>(null);
+  const botonMas = useRef<HTMLButtonElement>(null);
+  // Estilo de marca copiado al abrir: el diálogo se pinta fuera del layout.
+  const [dialogo, setDialogo] = useState<CSSProperties | null>(null);
 
   useEffect(() => {
     if (!abierto) return;
@@ -32,17 +39,9 @@ export function MenuTarjeta({
     };
   }, [abierto]);
 
-  const descargar = () => {
-    if (!descarga) return;
-    const celda = (v: string | number) => {
-      const s = String(v);
-      return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-    };
-    const csv = [descarga.columnas, ...descarga.filas].map((f) => f.map(celda).join(";")).join("\r\n");
-    const url = URL.createObjectURL(new Blob([`﻿${csv}`], { type: "text/csv;charset=utf-8" }));
-    Object.assign(document.createElement("a"), { href: url, download: `${descarga.nombre}.csv` }).click();
-    URL.revokeObjectURL(url);
+  const abrirDialogo = () => {
     setAbierto(false);
+    setDialogo(leerMarca(botonMas.current));
   };
 
   const copiar = async () => {
@@ -71,6 +70,7 @@ export function MenuTarjeta({
       {descarga ? (
         <>
           <button
+            ref={botonMas}
             type="button"
             onClick={() => setAbierto((v) => !v)}
             aria-label="Más opciones"
@@ -81,17 +81,21 @@ export function MenuTarjeta({
             <MoreHorizontal className="size-4" strokeWidth={2.25} />
           </button>
           {abierto ? (
-            <div role="menu" className="absolute top-full left-0 z-30 mt-1 w-48 rounded-xl border border-hairline bg-surface p-1 shadow-lg">
+            // `span` y no `div`: el menú vive dentro del `<p>` del subtítulo de la tarjeta, y un `div` ahí es HTML inválido.
+            <span role="menu" className="absolute top-full left-0 z-30 mt-1 block w-48 rounded-xl border border-hairline bg-surface p-1 shadow-lg">
               <button
                 type="button"
                 role="menuitem"
-                onClick={descargar}
+                onClick={abrirDialogo}
                 className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-heading hover:bg-surface-muted"
               >
                 <Download className="size-4 text-ink-soft" strokeWidth={2} />
                 Descargar CSV
               </button>
-            </div>
+            </span>
+          ) : null}
+          {dialogo ? (
+            <DialogoCsv datos={descarga} cerrar={() => setDialogo(null)} disparador={botonMas} marca={dialogo} />
           ) : null}
         </>
       ) : null}

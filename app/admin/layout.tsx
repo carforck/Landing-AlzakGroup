@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { AdminSidebar } from "../../src/components/admin/AdminSidebar";
+import { AdminShell } from "../../src/components/admin/AdminShell";
 
 export const metadata: Metadata = {
   // Nunca en buscadores: aquí se ve el reparto real por institución.
@@ -15,10 +15,5 @@ export const metadata: Metadata = {
  * lateral, que en escritorio queda fija y en móvil se despliega.
  */
 export default function AdminLayout({ children }: { children: ReactNode }) {
-  return (
-    <div className="min-h-[100svh] bg-surface-muted">
-      <AdminSidebar />
-      <div className="admin-contenido">{children}</div>
-    </div>
-  );
+  return <AdminShell>{children}</AdminShell>;
 }
